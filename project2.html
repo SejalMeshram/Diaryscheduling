@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Diary To-Do Planner — Upgraded</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+  :root {
+  --bg: #f3ecd1;       /* light sunshine cream */
+  --card: #cdeac0;     /* pastel green → refreshing */
+  --text: #3c2f2f;     /* warm brown-black → earthy balance */
+  --muted: #7d6b5a;    /* muted warm taupe */
+  --accent: #ff9f68;   /* soft orange → happiness & enthusiasm */
+  --done: #6bcf63;     /* natural green → progress */
+  --remove: #f28482;   /* soft coral pink → friendly alert */
+  --shadow: rgba(0,0,0,0.1);
+}
+
+
+
+
+
+    * { box-sizing: border-box; }
+    body{
+      font-family: "Patrick Hand", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      max-width: 920px;
+      margin: auto;
+    }
+    
+
+
+    h1 { text-align:center; color: var(--accent); margin: 6px 0 6px; font-size: 30px; }
+    .quote {
+      text-align:center;
+      color: var(--muted);
+      font-style: italic;
+      font-size: 26px;      /* bigger motivational quote */
+      margin: 6px 0 18px;
+      line-height: 1.25;
+    }
+
+    .task-input{
+      display: grid;
+      grid-template-columns: 1fr 180px 120px;
+      gap: 10px;
+      margin: 12px 0 10px;
+    }
+    input[type="text"], input[type="date"], button.add {
+      padding: 12px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: 1px solid #e6dfd5;
+      background: #fff;
+      color: var(--text);
+    }
+    button.add { background: #e0d4c4; border-color:#d7cabc; cursor:pointer; }
+
+    .tip { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+
+    .section-title{
+      margin: 20px 0 8px;
+      font-size: 20px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* small inline icon container */
+    .icon-box { width: 44px; height: 44px; display:flex; align-items:center; justify-content:center; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px var(--shadow); }
+
+    /* progress circle wrapper */
+    .circle-wrap { width: 60px; height: 60px; margin-left: 8px; }
+
+    ul{ list-style: none; padding:0; margin:0; }
+    li.task{
+      display:flex; justify-content:space-between; align-items:center;
+      background: var(--card);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px var(--shadow);
+      gap: 12px;
+      font-size: 18px;
+    }
+    li.task.completed span.txt{ text-decoration: line-through; color: #888; }
+    .due { font-size: 14px; opacity: .85; margin-left:8px; }
+    .overdue { color: #d32f2f; font-weight: 700; }
+
+    .actions button{
+      border: none;
+      padding: 10px 16px;      /* bigger button text & spacing */
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 800;
+      margin-left: 8px;
+      font-size: 16px;
+    }
+    .done   { background: var(--done); color: #fff; }
+    .remove { background: var(--remove); color: #fff; }
+
+    .empty {
+      color: #7a6c5d;
+      font-size: 18px;     /* bigger reference text */
+      margin: 10px 0 18px;
+      font-weight: 700;
+    }
+
+    /* responsive */
+    @media (max-width:720px){
+      .task-input{ grid-template-columns: 1fr 140px; grid-auto-rows: auto; }
+      input[type="date"]{ grid-column: 1 / -1; }
+      button.add{ grid-column: 1 / -1; }
+      .section-title { font-size: 18px; }
+      .quote { font-size: 20px; }
+    }
+  </style>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+</head>
+<body>
+  <h1>📔 Diary To-Do Planner</h1>
+  <p id="quote" class="quote"></p>
+
+  <div class="task-input">
+    <input id="task" type="text" placeholder="Write your task..." />
+    <input id="deadline" type="date" />
+    <button class="add" onclick="addTask()">Add</button>
+  </div>
+
+  <div class="tip" id="dateTip"></div>
+
+  <!-- TODAY -->
+  <h2 class="section-title">
+    <span class="icon-box" title="Today">
+      <!-- diary/pencil doodle (inline SVG) -->
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14.06 6.19l3.75 3.75" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    Today
+    <span class="circle-wrap" id="todayCircle"></span>
+  </h2>
+  <ul id="todayList"></ul>
+  <div id="todayEmpty" class="empty" style="display:none;">Nothing for today yet. Add something above!</div>
+
+  <!-- TOMORROW -->
+  <h2 class="section-title">
+    <span class="icon-box" title="Tomorrow">
+      <!-- calendar doodle -->
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="#6b4226" stroke-width="1.3" />
+        <path d="M16 3v4M8 3v4" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" />
+      </svg>
+    </span>
+    Tomorrow
+    <span class="circle-wrap" id="tomorrowCircle"></span>
+  </h2>
+  <ul id="tomorrowList"></ul>
+  <div id="tomorrowEmpty" class="empty" style="display:none;">All clear for tomorrow.</div>
+
+  <!-- DAY AFTER TOMORROW -->
+  <h2 class="section-title">
+    <span class="icon-box" title="Day After Tomorrow">
+      <!-- clock/reminder doodle -->
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#6b4226" stroke-width="1.3"/>
+        <path d="M12 7v6l4 2" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    Day After Tomorrow
+    <span class="circle-wrap" id="dayAfterCircle"></span>
+  </h2>
+  <ul id="dayAfterList"></ul>
+  <div id="dayAfterEmpty" class="empty" style="display:none;">You’re ahead of schedule!</div>
+
+  <!-- UPCOMING -->
+  <h2 class="section-title">
+    <span class="icon-box" title="Upcoming">
+      <!-- planner checklist doodle -->
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 11l2 2 4-4" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    Upcoming (3–7 days)
+    <span class="circle-wrap" id="upcomingCircle"></span>
+  </h2>
+  <div id="upcomingContainer"></div>
+  <div id="upcomingEmpty" class="empty" style="display:none;">No follow-ups for later this week.</div>
+
+  <!-- PAST (invalid) -->
+  <h2 class="section-title" id="pastTitle" style="display:none;">
+    <span class="icon-box" title="Past">
+      <!-- warning/trash doodle -->
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 6h18" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M8 6v14a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10 11v6M14 11v6M9 6l1-2h4l1 2" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    Past Dates (fix or delete)
+  </h2>
+  <ul id="pastList"></ul>
+
+  <!-- HISTORY -->
+  <h2 class="section-title">
+    <span class="icon-box" title="History">
+      <!-- checkmark doodle -->
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M20 6L9 17l-5-5" stroke="#6b4226" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    Yesterday’s Achievements
+  </h2>
+  <ul id="historyList"></ul>
+
+<script>
+/* ---------- Helpers ---------- */
+const toYMD = (d) => {
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+};
+const localMidnight = (dateStr) => new Date(`${dateStr}T00:00:00`);
+const dayDiffFromToday = (dateStr) => {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = localMidnight(dateStr);
+  const diffMs = target - today;
+  return Math.round(diffMs / (24*60*60*1000));
+};
+const prettyDate = (dateStr) => {
+  const d = localMidnight(dateStr);
+  return d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+};
+
+/* ---------- Data ---------- */
+let tasks   = JSON.parse(localStorage.getItem("tasks"))   || []; // {text, deadline, completed, createdAt}
+let history = JSON.parse(localStorage.getItem("history")) || []; // [{date, tasks:[...]}]
+let lastDate = localStorage.getItem("lastDate") || "";
+
+/* ---------- Persistence ---------- */
+function saveAll(){
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  localStorage.setItem("history", JSON.stringify(history));
+  if (lastDate) localStorage.setItem("lastDate", lastDate);
+}
+
+/* ---------- Date bounds ---------- */
+function setDateBounds(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const max = new Date(today.getTime() + 7*24*60*60*1000);
+  const minStr = toYMD(today), maxStr = toYMD(max);
+  const input = document.getElementById("deadline");
+  input.min = minStr; input.max = maxStr;
+  document.getElementById("dateTip").textContent = `Plan tasks from ${prettyDate(minStr)} to ${prettyDate(maxStr)}.`;
+}
+
+/* ---------- New day rollover (move yesterday's completed to history) ---------- */
+function checkNewDay(){
+  const todayStr = toYMD(new Date());
+  if (lastDate && lastDate !== todayStr){
+    const completedYesterday = tasks.filter(t => t.completed && t.deadline === lastDate);
+    if (completedYesterday.length){
+      history.push({ date: lastDate, tasks: completedYesterday });
+      tasks = tasks.filter(t => !(t.completed && t.deadline === lastDate));
+    }
+  }
+  lastDate = todayStr;
+  localStorage.setItem("lastDate", lastDate);
+  saveAll();
+}
+
+/* ---------- UI helpers ---------- */
+function makeTaskItem(task, index){
+  const li = document.createElement("li");
+  li.className = "task" + (task.completed ? " completed" : "");
+
+  // Left: text + due
+  const left = document.createElement("div");
+  const text = document.createElement("span");
+  text.className = "txt";
+  text.textContent = task.text;
+  const due = document.createElement("small");
+  const isPast = dayDiffFromToday(task.deadline) < 0 && !task.completed;
+  due.className = "due" + (isPast ? " overdue" : "");
+  due.textContent = `• ${prettyDate(task.deadline)}`;
+  left.appendChild(text);
+  left.appendChild(due);
+
+  // Right: actions
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const doneBtn = document.createElement("button");
+  doneBtn.className = "done";
+  doneBtn.textContent = task.completed ? "Undo" : "Done";
+  doneBtn.onclick = () => {
+    tasks[index].completed = !tasks[index].completed;
+    saveAll();
+    renderAll();
+  };
+
+  const removeBtn = document.createElement("button");
+  removeBtn.className = "remove";
+  removeBtn.textContent = "Remove";
+  removeBtn.onclick = () => {
+    tasks.splice(index,1);
+    saveAll();
+    renderAll();
+  };
+
+  actions.appendChild(doneBtn);
+  actions.appendChild(removeBtn);
+
+  li.appendChild(left);
+  li.appendChild(actions);
+  return li;
+}
+
+/* ---------- Progress circle (returns element) ---------- */
+function createProgressSVG(percent){
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns,"svg");
+  svg.setAttribute("width","60");
+  svg.setAttribute("height","60");
+  svg.setAttribute("viewBox","0 0 60 60");
+
+  const radius = 24;
+  const cx=30, cy=30, circ = 2*Math.PI*radius;
+
+  // background ring
+  const bg = document.createElementNS(ns,"circle");
+  bg.setAttribute("cx",cx); bg.setAttribute("cy",cy); bg.setAttribute("r",radius);
+  bg.setAttribute("stroke","#eee"); bg.setAttribute("stroke-width","6"); bg.setAttribute("fill","none");
+  svg.appendChild(bg);
+
+  // foreground ring
+  const fg = document.createElementNS(ns,"circle");
+  fg.setAttribute("cx",cx); fg.setAttribute("cy",cy); fg.setAttribute("r",radius);
+  fg.setAttribute("stroke", percent === 100 ? getComputedStyle(document.documentElement).getPropertyValue('--done').trim() : getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  fg.setAttribute("stroke-width","6"); fg.setAttribute("fill","none");
+  fg.setAttribute("stroke-dasharray", circ);
+  fg.setAttribute("stroke-dashoffset", circ);
+  fg.style.transition = "stroke-dashoffset 900ms ease";
+  fg.style.transform = "rotate(-90deg)";
+  fg.style.transformOrigin = "30px 30px";
+  svg.appendChild(fg);
+
+  // percent text
+  const text = document.createElementNS(ns,"text");
+  text.setAttribute("x","30"); text.setAttribute("y","35");
+  text.setAttribute("text-anchor","middle");
+  text.setAttribute("font-size","13");
+  text.setAttribute("fill", "#6b4226");
+  text.textContent = percent + "%";
+  svg.appendChild(text);
+
+  // animate using requestAnimationFrame
+  requestAnimationFrame(()=> {
+    const offset = circ * (1 - percent/100);
+    fg.setAttribute("stroke-dashoffset", offset);
+  });
+
+  return svg;
+}
+
+/* ---------- Render everything ---------- */
+function renderAll(){
+  const todayList    = document.getElementById("todayList");
+  const tomorrowList = document.getElementById("tomorrowList");
+  const dayAfterList = document.getElementById("dayAfterList");
+  const upcomingContainer = document.getElementById("upcomingContainer");
+  const pastList     = document.getElementById("pastList");
+
+  todayList.innerHTML = tomorrowList.innerHTML = dayAfterList.innerHTML = pastList.innerHTML = "";
+  upcomingContainer.innerHTML = "";
+  document.getElementById("pastTitle").style.display = "none";
+
+  // groups
+  const groups = { today:[], tomorrow:[], dayAfter:[], past:[], upMap:{} };
+
+  // sort tasks by deadline then creation
+  const indexed = tasks.map((t,i)=>({t,i}));
+  indexed.sort((a,b)=>{
+    if (a.t.deadline < b.t.deadline) return -1;
+    if (a.t.deadline > b.t.deadline) return 1;
+    return (a.t.createdAt||0) - (b.t.createdAt||0);
+  });
+
+  for (const {t,i} of indexed){
+    const diff = dayDiffFromToday(t.deadline);
+    if (diff < 0) groups.past.push([t,i]);
+    else if (diff === 0) groups.today.push([t,i]);
+    else if (diff === 1) groups.tomorrow.push([t,i]);
+    else if (diff === 2) groups.dayAfter.push([t,i]);
+    else if (diff >= 3 && diff <= 7){
+      if (!groups.upMap[t.deadline]) groups.upMap[t.deadline]=[];
+      groups.upMap[t.deadline].push([t,i]);
+    }
+  }
+
+  // fill lists
+  const fill = (arr, ul) => arr.forEach(([t,i]) => ul.appendChild(makeTaskItem(t,i)));
+  fill(groups.today, todayList);
+  fill(groups.tomorrow, tomorrowList);
+  fill(groups.dayAfter, dayAfterList);
+
+  // upcoming grouped by date
+  const upDates = Object.keys(groups.upMap).sort();
+  let totalUp = 0, doneUp = 0;
+  if (upDates.length){
+    for (const d of upDates){
+      const block = document.createElement("div");
+      const head = document.createElement("div");
+      head.style.fontWeight = "700";
+      head.style.margin = "10px 0 6px";
+      head.textContent = `• ${prettyDate(d)} (${d})`;
+      const ul = document.createElement("ul");
+      groups.upMap[d].forEach(([t,i])=>{
+        ul.appendChild(makeTaskItem(t,i));
+        totalUp++;
+        if (t.completed) doneUp++;
+      });
+      block.appendChild(head);
+      block.appendChild(ul);
+      upcomingContainer.appendChild(block);
+    }
+    document.getElementById("upcomingEmpty").style.display = "none";
+  } else {
+    document.getElementById("upcomingEmpty").style.display = "block";
+  }
+
+  // past
+  if (groups.past.length){
+    document.getElementById("pastTitle").style.display = "flex";
+    fill(groups.past, pastList);
+  }
+
+  // empties
+  document.getElementById("todayEmpty").style.display    = groups.today.length    ? "none":"block";
+  document.getElementById("tomorrowEmpty").style.display = groups.tomorrow.length ? "none":"block";
+  document.getElementById("dayAfterEmpty").style.display = groups.dayAfter.length ? "none":"block";
+
+  // update progress circles
+  const tDone = groups.today.filter(([t])=>t.completed).length, tTot = groups.today.length;
+  const tomDone = groups.tomorrow.filter(([t])=>t.completed).length, tomTot = groups.tomorrow.length;
+  const d2Done = groups.dayAfter.filter(([t])=>t.completed).length, d2Tot = groups.dayAfter.length;
+  updateCircle("todayCircle", tDone, tTot);
+  updateCircle("tomorrowCircle", tomDone, tomTot);
+  updateCircle("dayAfterCircle", d2Done, d2Tot);
+  updateCircle("upcomingCircle", doneUp, totalUp);
+
+  renderHistory();
+}
+
+/* ---------- update a specific circle by id ---------- */
+function updateCircle(id, completed, total){
+  const container = document.getElementById(id);
+  if (!container) return;
+  const percent = total === 0 ? 0 : Math.round((completed/total)*100);
+  container.innerHTML = "";
+  const svg = createProgressSVG(percent);
+  container.appendChild(svg);
+}
+
+/* ---------- history render ---------- */
+function renderHistory(){
+  const list = document.getElementById("historyList");
+  list.innerHTML = "";
+  history.slice(-5).reverse().forEach(entry => { // show recent first
+    const li = document.createElement("li");
+    li.className = "task";
+    const left = document.createElement("div");
+    const b = document.createElement("b");
+    b.textContent = prettyDate(entry.date) + " ";
+    const span = document.createElement("span");
+    span.textContent = entry.tasks.map(t => t.text).join(", ");
+    left.appendChild(b); left.appendChild(span);
+    li.appendChild(left);
+    list.appendChild(li);
+  });
+}
+
+/* ---------- Add Task (validation) ---------- */
+function addTask(){
+  const taskInput = document.getElementById("task");
+  const dateInput = document.getElementById("deadline");
+  const text = taskInput.value.trim();
+  const deadline = dateInput.value;
+  if (!text || !deadline){ alert("Please enter both task and deadline!"); return; }
+  const diff = dayDiffFromToday(deadline);
+  if (diff < 0){ alert("The date is invalid. You can only add tasks from today onwards (no past dates)."); return; }
+  if (diff > 7){ alert("You can plan up to 1 week ahead. Please choose a date within the next 7 days."); return; }
+
+  tasks.push({ text, deadline, completed:false, createdAt: Date.now() });
+  saveAll();
+  renderAll();
+  taskInput.value = ""; dateInput.value = "";
+}
+
+/* ---------- quotes ---------- */
+function showQuote(){
+  const quotes = [
+    "🌟 Small steps every day lead to big results.",
+    "🚀 Your future is created by what you do today.",
+    "💪 Discipline beats motivation — show up!",
+    "✨ Dream big. Start small. Act now.",
+    "🎯 Focus on the next right thing."
+  ];
+  document.getElementById("quote").textContent = quotes[Math.floor(Math.random()*quotes.length)];
+}
+
+/* ---------- Init ---------- */
+checkNewDay();
+setDateBounds();
+showQuote();
+renderAll();
+</script>
+</body>
+</html>
